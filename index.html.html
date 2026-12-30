@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON APEX — Supercar Rush</title>
+<style>
+:root{--cyan:#63f4ff;--pink:#ff3c88;--ink:#071019}
+*{box-sizing:border-box}body{margin:0;background:#050b12;color:#fff;font-family:Inter,Segoe UI,Arial,sans-serif;overflow:hidden}
+#game{position:relative;width:100vw;height:100vh;min-height:520px;background:#101923}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;pointer-events:none}.top{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;gap:12px}
+.brand{font-weight:1000;letter-spacing:3px;font-size:clamp(17px,2.4vw,28px);text-shadow:0 0 18px #00d9ff}.brand span{color:var(--cyan)}
+.pill{background:#06131dcc;border:1px solid #6ceeff55;border-radius:12px;padding:9px 13px;backdrop-filter:blur(10px);font-weight:800;letter-spacing:1px}
+.stats{display:flex;gap:9px}.stat small{display:block;color:#9ab4c4;font-size:9px;letter-spacing:1.5px}.stat b{font-size:19px}
+.bottom{position:absolute;bottom:18px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:end}
+.speed{font-size:clamp(30px,5vw,58px);font-weight:1000;line-height:.9;text-shadow:0 0 18px #00cfff}.speed small{font-size:11px;letter-spacing:2px;color:#b4dce6}
+.progress{width:min(34vw,260px);height:7px;background:#ffffff30;border-radius:8px;overflow:hidden;margin-top:10px}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink))}
+.hint{font-size:11px;color:#d2e5eb;text-align:right;line-height:1.6;text-shadow:0 2px 6px #000}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#02070bdc,#081827c9);backdrop-filter:blur(8px);padding:16px}
+.panel{width:min(960px,96vw);max-height:94vh;overflow:auto;border:1px solid #7ceeff55;border-radius:22px;background:linear-gradient(145deg,#0b1b2beF,#071019f2);box-shadow:0 20px 90px #000b,0 0 50px #00d9ff18;padding:clamp(16px,3vw,30px)}
+.eyebrow{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:3px}.heading{font-size:clamp(30px,6vw,58px);font-weight:1000;letter-spacing:-2px;margin:5px 0}.heading em{font-style:normal;color:var(--pink)}.sub{color:#9eb9c7;margin:0 0 18px;font-size:14px}
+.section{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 9px}.section b{letter-spacing:1.5px;font-size:12px}.muted{color:#8ba7b7;font-size:11px}
+.themes,.cars{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.theme,.car{border:1px solid #52708066;background:#102333;border-radius:12px;color:white;cursor:pointer;transition:.18s;text-align:left}
+.theme{padding:12px}.theme strong{display:block;font-size:13px}.theme small{color:#9ab5c3}.theme.active,.car.active{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 20px #00d9ff22;background:#123348}
+.cars{grid-template-columns:repeat(6,1fr)}
+.car{padding:9px;min-width:0}.car .emoji{font-size:27px;display:block;filter:drop-shadow(0 4px 5px #000)}.car strong{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}.car small{font-size:9px;color:#93b4c3}
+.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:17px;flex-wrap:wrap}
+button.primary{border:0;border-radius:12px;padding:14px 25px;color:#031018;background:linear-gradient(100deg,var(--cyan),#a8ffeb);font-weight:1000;letter-spacing:1.4px;cursor:pointer;box-shadow:0 8px 28px #00d9ff30}
+button.secondary{border:1px solid #66899a;background:#112536;color:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800}
+#pauseBtn{pointer-events:auto;cursor:pointer}.touch{position:absolute;bottom:95px;left:0;right:0;display:none;justify-content:space-between;padding:0 24px;pointer-events:none}.touch button{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:1px solid #b6faff88;background:#071a25aa;color:#fff;font-size:25px;backdrop-filter:blur(8px)}
+#toast{position:absolute;top:25%;left:50%;transform:translate(-50%,-50%);font-size:clamp(20px,4vw,42px);font-weight:1000;color:#fff;text-shadow:0 0 20px var(--pink);opacity:0;pointer-events:none;text-align:center}
+@media(max-width:700px){.cars{grid-template-columns:repeat(3,1fr)}.themes{grid-template-columns:1fr}.theme{padding:8px}.theme small{display:none}.top{padding:12px}.stats .stat:nth-child(3){display:none}.bottom{bottom:12px}.touch{display:flex}.hint{font-size:9px}.panel{max-height:90vh}}
+</style></head>
+<body><div id="game">
+<canvas id="screen"></canvas>
+<div class="hud"><div class="top"><div class="brand">NEON <span>APEX</span></div><div class="stats">
+<div class="pill stat"><small>POSITION</small><b id="position">01 / 08</b></div><div class="pill stat"><small>DISTANCE</small><b id="distance">0 m</b></div><div class="pill stat"><small>BEST</small><b id="best">0</b></div><button id="pauseBtn" class="pill">Ⅱ</button>
+</div></div><div class="bottom"><div><div class="speed"><span id="speed">000</span> <small>KM/H</small></div><div class="progress"><i id="bar"></i></div></div><div class="hint">A / D or ← / → : STEER<br>W / ↑ : BOOST &nbsp; S / ↓ : BRAKE<br>ESC : PAUSE</div></div></div>
+<div id="toast">NICE DRIFT!</div>
+<div class="touch"><button id="left">◀</button><button id="boost">⚡</button><button id="right">▶</button></div>
+<div class="overlay" id="menu"><div class="panel">
+<div class="eyebrow">THE ULTIMATE STREET MACHINE EXPERIENCE</div><div class="heading">NEON <em>APEX</em></div><p class="sub">Pick your weapon. Own the road. Leave the competition in your rear-view.</p>
+<div class="section"><b>01 / CHOOSE YOUR CIRCUIT</b><span class="muted">3 worlds · 3 vibes</span></div>
+<div class="themes">
+<button class="theme active" data-theme="japan"><strong>🌸 JAPAN NIGHT RUN</strong><small>Neon signs · Sakura · mountain bends</small></button>
+<button class="theme" data-theme="city"><strong>🌆 METRO OVERDRIVE</strong><small>Glass towers · bright city streets</small></button>
+<button class="theme" data-theme="desert"><strong>🏜️ DESERT STORM</strong><small>Golden dunes · endless highway</small></button>
+</div>
+<div class="section"><b>02 / SELECT YOUR SUPERCAR</b><span class="muted" id="carCount">01 / 17 SELECTED</span></div>
+<div class="cars" id="cars"></div>
+<div class="actions"><span class="muted">Drift smoke · impact slow-motion · rival traffic · nitro boost</span><button class="primary" id="start">START YOUR ENGINE ↗</button></div>
+</div></div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('screen'),ctx=canvas.getContext('2d');
+const cars=[
+['Aventador SVJ','🟨','#f6c945',348,9.7],['Huracán STO','🟧','#ff7a36',330,9.4],['Ferrari SF90','🟥','#fa354e',340,9.8],
+['McLaren 765LT','🟠','#ff8b35',335,9.5],['Bugatti Chiron','🟦','#2b9bff',420,9.2],['Koenigsegg Jesko','⬜','#d7e6f5',440,10],
+['Porsche 911 GT3','🟩','#4ce0a0',318,9.6],['Nissan GT-R R35','🟪','#a779ff',315,9.2],['Toyota Supra','🟡','#f4d64b',285,9],
+['Mercedes AMG GT','⬛','#7c91a4',310,9.3],['Audi R8 V10','🟦','#3b9fe8',325,9.5],['Aston Martin Valkyrie','🟢','#70c7a3',400,9.8],
+['Pagani Huayra','🟫','#c49a70',385,9.4],['Ford GT','🔵','#397be8',347,9.6],['Dodge Viper ACR','🟥','#e84141',310,9.1],
+['Lotus Evija','🟩','#74e2b4',350,9.9],['Rimac Nevera','⚡','#b6d5ff',412,10]
+];
+let selected=0,theme='japan',running=false,paused=false,player=0,speed=0,distance=0,progress=0,shake=0,slow=0,smoke=[],traffic=[],last=0,spawn=0,steer=0,nitro=100,score=0,finished=false;
+const $=id=>document.getElementById(id);
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}addEventListener('resize',resize);resize();
+function buildCars(){ $('cars').innerHTML='';cars.forEach((c,i)=>{let b=document.createElement('button');b.className='car'+(i===selected?' active':'');b.innerHTML=`<span class="emoji">${c[1]}</span><strong>${c[0]}</strong><small>${c[3]} KM/H</small>`;b.onclick=()=>{selected=i;buildCars();$('carCount').textContent=String(i+1).padStart(2,'0')+' / 17 SELECTED'};$('cars').appendChild(b)})}buildCars();
+document.querySelectorAll('.theme').forEach(b=>b.onclick=()=>{theme=b.dataset.theme;document.querySelectorAll('.theme').forEach(x=>x.classList.toggle('active',x===b))});
+let keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();if(e.key==='Escape'&&running)togglePause()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function bind(id,key){$(id).onpointerdown=e=>{e.preventDefault();keys[key]=true};['pointerup','pointerleave','pointercancel'].forEach(t=>$(id).addEventListener(t,()=>keys[key]=false))}
+bind('left','arrowleft');bind('right','arrowright');bind('boost','arrowup');
+function start(){running=true;paused=false;player=0;speed=0;distance=0;progress=0;shake=0;slow=0;smoke=[];traffic=[];nitro=100;score=0;finished=false;$('menu').style.display='none';$('pauseBtn').textContent='Ⅱ';last=performance.now();requestAnimationFrame(loop)}
+$('start').onclick=start;
+function togglePause(){if(!running)return;paused=!paused;$('pauseBtn').textContent=paused?'▶':'Ⅱ';if(paused){$('menu').style.display='flex';$('start').textContent='RESUME RACE ↗';$('start').onclick=()=>{$('menu').style.display='none';paused=false;$('pauseBtn').textContent='Ⅱ';last=performance.now();requestAnimationFrame(loop)}}else{$('menu').style.display='none';last=performance.now();requestAnimationFrame(loop)}}
+$('pauseBtn').onclick=togglePause;
+function roadPoint(y){let h=innerHeight, t=(y/h);let curve=Math.sin(distance*.0018+t*2.5)*Math.min(130,innerWidth*.12);return innerWidth/2+curve}
+function drawCar(x,y,w,h,color,playerCar=false,lean=0){ctx.save();ctx.translate(x,y);ctx.rotate(lean);ctx.shadowColor=color;ctx.shadowBlur=playerCar?20:8;ctx.fillStyle='#080d14';ctx.beginPath();ctx.roundRect(-w*.53,-h*.42,w*1.06,h*.84,9);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-w*.43,-h*.4);ctx.lineTo(w*.4,-h*.4);ctx.lineTo(w*.49,h*.22);ctx.lineTo(w*.35,h*.42);ctx.lineTo(-w*.35,h*.42);ctx.lineTo(-w*.49,h*.22);ctx.closePath();ctx.fill();ctx.fillStyle='#101f30';ctx.beginPath();ctx.moveTo(-w*.29,-h*.25);ctx.lineTo(w*.29,-h*.25);ctx.lineTo(w*.22,h*.02);ctx.lineTo(-w*.22,h*.02);ctx.closePath();ctx.fill();ctx.fillStyle='#d8faff';ctx.fillRect(-w*.38,h*.19,w*.19,Math.max(3,h*.08));ctx.fillRect(w*.19,h*.19,w*.19,Math.max(3,h*.08));ctx.fillStyle='#ff304f';ctx.fillRect(-w*.4,-h*.34,w*.17,Math.max(3,h*.09));ctx.fillRect(w*.23,-h*.34,w*.17,Math.max(3,h*.09));ctx.fillStyle='#05080d';ctx.fillRect(-w*.56,-h*.2,w*.12,h*.28);ctx.fillRect(w*.44,-h*.2,w*.12,h*.28);ctx.restore()}
+function scenery(){let W=innerWidth,H=innerHeight;let sky=ctx.createLinearGradient(0,0,0,H);if(theme==='japan'){sky.addColorStop(0,'#100d30');sky.addColorStop(.55,'#4d2855');sky.addColorStop(1,'#17252b')}else if(theme==='city'){sky.addColorStop(0,'#07152d');sky.addColorStop(.6,'#1e5270');sky.addColorStop(1,'#2a3039')}else{sky.addColorStop(0,'#572e32');sky.addColorStop(.58,'#e78a4d');sky.addColorStop(1,'#b86b3d')}ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+if(theme==='japan'){ctx.fillStyle='#f5a6d7';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(W*.78,H*.19,35,0,7);ctx.fill();ctx.globalAlpha=1}
+for(let i=0;i<18;i++){let x=(i*173-distance*.12%(W+200)+W+200)%(W+200)-100;let bh=(theme==='desert'?70:100+(i*47%170));let y=H*.48-bh;if(theme==='desert'){ctx.fillStyle=i%2?'#a95737':'#c47744';ctx.beginPath();ctx.moveTo(x-90,H*.55);ctx.quadraticCurveTo(x,H*.55-bh,x+100,H*.55);ctx.fill()}else{ctx.fillStyle=theme==='japan'?'#161d36':'#101f31';ctx.fillRect(x,y,theme==='city'?55:35,bh);if(theme!=='japan')for(let wy=y+12;wy<H*.48-8;wy+=17)for(let wx=x+8;wx<x+45;wx+=15){ctx.fillStyle=(i+wy+wx)%3?'#53e5ff':'#ffce6c';ctx.globalAlpha=.65;ctx.fillRect(wx,wy,5,7);ctx.globalAlpha=1}}}
+let horizon=H*.48;ctx.fillStyle=theme==='desert'?'#b87a4b':'#27343b';ctx.fillRect(0,horizon,W,H-horizon);
+let top=roadPoint(horizon),bottom=W/2;ctx.fillStyle='#202832';ctx.beginPath();ctx.moveTo(top-W*.075,horizon);ctx.lineTo(top+W*.075,horizon);ctx.lineTo(bottom+W*.47,H);ctx.lineTo(bottom-W*.47,H);ctx.fill();
+ctx.fillStyle='#53616a';ctx.beginPath();ctx.moveTo(top-W*.085,horizon);ctx.lineTo(top-W*.075,horizon);ctx.lineTo(bottom-W*.47,H);ctx.lineTo(bottom-W*.49,H);ctx.fill();ctx.beginPath();ctx.moveTo(top+W*.075,horizon);ctx.lineTo(top+W*.085,horizon);ctx.lineTo(bottom+W*.49,H);ctx.lineTo(bottom+W*.47,H);ctx.fill();
+for(let i=0;i<18;i++){let t=((i/18+distance*.0012)%1),y=horizon+t*t*(H-horizon),x=roadPoint(y),width=4+t*7;ctx.fillStyle='#eaf5f5';ctx.globalAlpha=.25+t*.5;ctx.fillRect(x-width/2,y,width,Math.max(2,t*24));ctx.fillRect(x-W*.16*t,y,width*.5,Math.max(2,t*18));ctx.fillRect(x+W*.16*t,y,width*.5,Math.max(2,t*18));ctx.globalAlpha=1}
+}
+function loop(now){if(!running||paused)return;let dt=Math.min(.04,(now-last)/1000||.016);last=now;let max=cars[selected][3];let boost=(keys.arrowup||keys.w)&&nitro>0;if(boost)nitro=Math.max(0,nitro-dt*25);else nitro=Math.min(100,nitro+dt*9);let target=(keys.arrowdown||keys.s)?max*.38:max*(boost?1.12:.78);speed+=(target-speed)*dt*1.5;if(slow>0){slow-=dt;speed*=.985}let steerDir=(keys.arrowleft||keys.a?-1:0)+(keys.arrowright||keys.d?1:0);steer=steerDir;player+=steerDir*dt*(2.3+speed/120);player=Math.max(-1.15,Math.min(1.15,player));distance+=speed*dt*.75;progress+=speed*dt*.0028;spawn+=dt;if(spawn>1.25){spawn=0;let lane=[-.68,0,.68][Math.floor(Math.random()*3)];traffic.push({lane,y:-.1,speed:.45+Math.random()*.35,color:['#ffb347','#66d9ff','#f05d83','#a7e36f'][Math.floor(Math.random()*4)]})}
+traffic.forEach(t=>t.y+=dt*(.22+speed/500-t.speed*.12));traffic=traffic.filter(t=>t.y<1.2);
+for(let t of traffic){if(t.y>.76&&t.y<.96&&Math.abs(t.lane-player)<.32){slow=.9;shake=12;speed*=.45;t.y=1.3;showToast('IMPACT · SLOW MOTION');}}
+if(steerDir){for(let i=0;i<3;i++)smoke.push({x:innerWidth/2+player*innerWidth*.27+(Math.random()-.5)*25,y:innerHeight*.83+Math.random()*20,vx:-steerDir*(25+Math.random()*45),vy:35+Math.random()*30,life:.5+Math.random()*.3})}
+smoke.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt});smoke=smoke.filter(p=>p.life>0);
+render();$('speed').textContent=String(Math.round(speed)).padStart(3,'0');$('distance').textContent=Math.floor(distance)+' m';$('bar').style.width=Math.min(100,progress%100)+'%';$('best').textContent=Math.floor(distance);requestAnimationFrame(loop)}
+let toastTimer;function showToast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,850)}
+function render(){let W=innerWidth,H=innerHeight;ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.88}scenery();traffic.forEach(t=>{let y=H*(.48+t.y*.52),x=roadPoint(y)+t.lane*W*.23,w=24+t.y*34;drawCar(x,y,w,w*1.65,t.color,false)});smoke.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life*1.8)*.5;ctx.fillStyle='#dce9ee';ctx.beginPath();ctx.arc(p.x,p.y,8+(1-p.life)*22,0,7);ctx.fill();ctx.globalAlpha=1});let x=W/2+player*W*.27,y=H*.83;drawCar(x,y,Math.min(90,W*.105),Math.min(145,H*.19),cars[selected][2],true,steer*.12);if(slow>0){ctx.fillStyle='#fff';ctx.globalAlpha=.08;ctx.fillRect(0,0,W,H);ctx.globalAlpha=1}ctx.restore()}
+$('start').textContent='START YOUR ENGINE ↗';
+})();
+</script></body></html>
